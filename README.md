@@ -12,6 +12,8 @@ A Home Assistant Lovelace card that shows how comfortable a room is, based on te
 - 🎯 **Comfort target**: inner ring = optimal zone, outer ring = acceptable zone; *hot / cold* on the vertical axis, *dry / humid* on the horizontal one. Separate dots for **indoor** and **outdoor** (outdoor is judged on the feels-like temperature).
 - 🌡️ **Readings**: temperature, humidity, dew point; outdoor temperature, humidity, feels-like, UV index. Click a value to open its history.
 - 💡 **Short recommendations**: air the room, turn on the humidifier / dehumidifier, cool the room, turn the heating up or down, mould risk, stay in the shade, use sunscreen, wear a hat, take an umbrella…
+- 🏠 **Several rooms on one card**: one target with all rooms, a compact row per room, recommendations only where something is off.
+- 🏞️ **Outdoor only**: works without indoor sensors.
 - 📐 **Scales with the card**: every size is relative to the card width (container queries), so the card looks right in a narrow column, the sections view and a wide panel alike.
 - 🧭 **Layouts**: target above the readings, target left or right; target and readings can be switched off.
 - 📊 **History** under a spoiler, using Home Assistant's own history graph.
