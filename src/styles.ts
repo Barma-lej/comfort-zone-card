@@ -100,12 +100,6 @@ export const cardStyles = css`
   .readings { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
   .main { display: flex; justify-content: center; gap: clamp(12px, 7cqi, 40px); flex-wrap: wrap; }
   .reading { cursor: pointer; text-align: center; }
-  .caption {
-    color: var(--secondary-text-color);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    font-size: clamp(0.65rem, 2.8cqi, 0.85rem);
-  }
   .value { font-size: clamp(1.8rem, 11cqi, 3.2rem); line-height: 1.1; font-weight: 300; white-space: nowrap; }
   .layout-target-left .value, .layout-target-right .value { font-size: clamp(1.5rem, 8cqi, 2.6rem); }
   .unit { font-size: 0.45em; margin-left: 0.15em; color: var(--secondary-text-color); vertical-align: 0.9em; }

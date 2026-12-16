@@ -301,12 +301,10 @@ export class ComfortZoneCard extends LitElement {
     return html`
       ${i
         ? html`<div class="main">
-              <div class="reading" @click=${() => this._moreInfo(i.t.entity)}>
-                <div class="caption">${t(lang, "temperature")}</div>
+              <div class="reading" title=${t(lang, "temperature")} @click=${() => this._moreInfo(i.t.entity)}>
                 <div class="value">${this._fmtT(i.t.value, u)}<span class="unit">${u}</span></div>
               </div>
-              <div class="reading" @click=${() => this._moreInfo(i.h.entity)}>
-                <div class="caption">${t(lang, "humidity")}</div>
+              <div class="reading" title=${t(lang, "humidity")} @click=${() => this._moreInfo(i.h.entity)}>
                 <div class="value">${Math.round(i.h.value)}<span class="unit">%</span></div>
               </div>
             </div>
