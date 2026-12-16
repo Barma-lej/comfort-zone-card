@@ -50,6 +50,17 @@ indoor:
   humidity: sensor.living_room_humidity
 ```
 
+Outdoor only (no indoor sensors — the card then shows the outdoor climate as its main subject):
+
+```yaml
+type: custom:comfort-zone-card
+name: Outdoor
+outdoor:
+  temperature: sensor.outdoor_temperature
+  humidity: sensor.outdoor_humidity
+  wind_speed: sensor.wind_speed   # optional, for a wind-chill "feels like"
+```
+
 Full:
 
 ```yaml

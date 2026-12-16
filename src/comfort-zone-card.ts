@@ -147,7 +147,7 @@ export class ComfortZoneCard extends LitElement {
     const wsE = this._entity(cfg.outdoor?.wind_speed);
 
     const sysUnit = hass.config.unit_system?.temperature;
-    const unit: "°C" | "°F" = /F/i.test(ti?.attributes.unit_of_measurement ?? sysUnit ?? "°C") ? "°F" : "°C";
+    const unit: "°C" | "°F" = /F/i.test(ti?.attributes.unit_of_measurement ?? to?.attributes.unit_of_measurement ?? sysUnit ?? "°C") ? "°F" : "°C";
 
     // Outdoor: dedicated sensors win over weather attributes.
     const oT = num(to?.state) !== undefined
@@ -214,6 +214,11 @@ export class ComfortZoneCard extends LitElement {
     return snap;
   }
 
+  /** No indoor sensors configured: the card shows the outdoor climate as its main subject. */
+  private get _outdoorOnly(): boolean {
+    return !this._config?.indoor?.temperature && !this._config?.indoor?.humidity;
+  }
+
   // ------------------------------------------------------------ render
 
   protected render() {
@@ -223,16 +228,17 @@ export class ComfortZoneCard extends LitElement {
     const showTarget = this._display("show_target");
     const showReadings = this._display("show_readings");
     const layout = showTarget && showReadings ? this._config.layout ?? "stacked" : "stacked";
+    const main = this._outdoorOnly ? snap.outdoor : snap.indoor;
 
     return html`
       <ha-card>
         <div class="header">
           <div class="name">${this._config.name ?? t(lang, "title")}</div>
-          ${this._display("show_status") && snap.indoor
-            ? html`<div class="status ${snap.indoor.status}">${describe(lang, snap.indoor.levels)}</div>`
+          ${this._display("show_status") && main?.levels
+            ? html`<div class="status ${main.status}">${describe(lang, main.levels)}</div>`
             : nothing}
         </div>
-        ${!snap.indoor ? html`<div class="warning">${t(lang, "unavailable")}</div>` : nothing}
+        ${!main?.levels ? html`<div class="warning">${t(lang, "unavailable")}</div>` : nothing}
         <div class="body layout-${layout}">
           ${showTarget ? html`<div class="target">${this._renderTarget(snap)}</div>` : nothing}
           ${showReadings ? html`<div class="readings">${this._renderReadings(snap)}</div>` : nothing}
@@ -256,10 +262,10 @@ export class ComfortZoneCard extends LitElement {
       : undefined;
 
     return html`
-      <svg viewBox="0 0 290 200" role="img" aria-label=${t(lang, snap.indoor?.status ?? "unavailable")}>
+      <svg viewBox="0 0 290 200" role="img" aria-label=${(this._outdoorOnly ? o?.levels : snap.indoor?.levels) ? describe(lang, (this._outdoorOnly ? o!.levels : snap.indoor!.levels)!) : t(lang, "unavailable")}>
         <circle class="ring outer" cx=${C} cy=${M} r=${P} />
         <circle class="ring acceptable" cx=${C} cy=${M} r=${P * R_ACC} />
-        <circle class="ring optimal ${snap.indoor?.status ?? ""}" cx=${C} cy=${M} r=${P * R_OPT} />
+        <circle class="ring optimal" cx=${C} cy=${M} r=${P * R_OPT} />
         <line class="axis" x1=${C - P} y1=${M} x2=${C + P} y2=${M} />
         <line class="axis" x1=${C} y1=${M - P} x2=${C} y2=${M + P} />
         <text class="label" x=${C} y=${M - P - 8} text-anchor="middle">${t(lang, "hot")}</text>
@@ -304,6 +310,24 @@ export class ComfortZoneCard extends LitElement {
         ? html`<div class="extras">${list.map(([k, v]) => html`<span><span class="k">${t(lang, k)}</span> ${v}</span>`)}</div>`
         : nothing;
     };
+    if (this._outdoorOnly) {
+      if (!o) return html``;
+      return html`
+        <div class="main">
+          ${o.t ? html`<div class="reading" title=${t(lang, "temperature")} @click=${() => this._moreInfo(o.t!.entity)}>
+                <div class="value">${this._fmtT(o.t.value, u)}<span class="unit">${u}</span></div>
+              </div>` : nothing}
+          ${o.h ? html`<div class="reading" title=${t(lang, "humidity")} @click=${() => this._moreInfo(o.h!.entity)}>
+                <div class="value">${Math.round(o.h.value)}<span class="unit">%</span></div>
+              </div>` : nothing}
+        </div>
+        ${extras([
+          ["feels_like", this._display("show_feels_like") && o.feels !== undefined ? `${this._fmtT(o.feels, u)} ${u}` : undefined],
+          ["dew_point", this._display("show_dew_point") && o.t && o.h ? `${this._fmtT(dewPoint(o.t.value, o.h.value), u)} ${u}` : undefined],
+          ["uv_index", o.uv !== undefined ? String(Math.round(o.uv)) : undefined],
+        ])}
+      `;
+    }
     return html`
       ${i
         ? html`<div class="main">
@@ -345,7 +369,8 @@ export class ComfortZoneCard extends LitElement {
   private _historyEntities(): string[] {
     const cfg = this._config!;
     if (cfg.history?.entities?.length) return cfg.history.entities;
-    return [cfg.indoor?.temperature, cfg.indoor?.humidity].filter((e): e is string => !!e);
+    const src = this._outdoorOnly ? [cfg.outdoor?.temperature, cfg.outdoor?.humidity] : [cfg.indoor?.temperature, cfg.indoor?.humidity];
+    return src.filter((e): e is string => !!e);
   }
 
   private _renderHistory() {

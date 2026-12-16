@@ -18,8 +18,8 @@ function schema(lang?: string) {
       expanded: true,
       icon: "mdi:home-thermometer",
       schema: [
-        { name: "temperature", required: true, selector: sensor("temperature") },
-        { name: "humidity", required: true, selector: sensor("humidity") },
+        { name: "temperature", selector: sensor("temperature") },
+        { name: "humidity", selector: sensor("humidity") },
       ],
     },
     {
