@@ -1,7 +1,7 @@
 name: Release
 on:
-  release:
-    types: [published]
+  push:
+    tags: ["v*"]
 permissions:
   contents: write
 jobs:
@@ -16,7 +16,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Attach card to the release
+      - name: Create release with the card attached
         uses: softprops/action-gh-release@v2
         with:
           files: dist/comfort-zone-card.js
+          generate_release_notes: true

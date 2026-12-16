@@ -32,6 +32,10 @@ A Home Assistant Lovelace card that shows how comfortable a room is, based on te
 
 ### HACS (custom repository)
 
+[![Open your Home Assistant instance and open this repository inside HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Barma-lej&repository=comfort-zone-card&category=plugin)
+
+Click the button above, or add it manually:
+
 1. HACS → ⋮ → *Custom repositories* → add `https://github.com/Barma-lej/comfort-zone-card`, type **Dashboard**.
 2. Install **Comfort Zone Card** and reload the browser.
 
@@ -105,6 +109,16 @@ npm run watch
 ```
 
 `demo/index.html` renders the card with mock data (serve the repo root with any static server).
+
+## Releasing
+
+Bump `version` in `package.json` and `VERSION` in `src/comfort-zone-card.ts`, then push a tag:
+
+```bash
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+The release workflow builds the card and attaches `comfort-zone-card.js` to a new GitHub release.
 
 ## License
 
