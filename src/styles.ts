@@ -167,6 +167,17 @@ export const cardStyles = css`
     margin-top: -2px;
     font-size: 0.85em;
   }
+  .room-name.link { cursor: pointer; }
+  .room-name.link:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .room.missing > * { opacity: 0.45; }
+  .room.missing .chip { opacity: 1; color: var(--secondary-text-color); }
+  .trend {
+    font-size: 0.75em;
+    margin-left: 2px;
+    color: var(--secondary-text-color);
+    vertical-align: 0.1em;
+  }
+  .value .trend { font-size: 0.4em; vertical-align: 0.9em; margin-left: 4px; }
   .badge {
     display: inline-flex;
     align-items: center;

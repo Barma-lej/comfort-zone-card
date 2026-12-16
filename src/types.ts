@@ -15,6 +15,10 @@ export interface HomeAssistant {
   };
   locale?: { language: string };
   language?: string;
+  entities?: Record<string, { entity_id: string; area_id?: string | null; device_id?: string | null }>;
+  devices?: Record<string, { id: string; area_id?: string | null }>;
+  areas?: Record<string, { area_id: string; name: string }>;
+  callWS?<T>(msg: Record<string, unknown>): Promise<T>;
 }
 
 export type Layout = "stacked" | "target-left" | "target-right";
@@ -27,7 +31,7 @@ export interface ComfortZoneCardConfig {
     humidity?: string;
   };
   /** Multi-room mode: when set, replaces `indoor`. */
-  rooms?: Array<{ name?: string; temperature: string; humidity: string }>;
+  rooms?: Array<{ name?: string; temperature: string; humidity: string; area?: string; navigation_path?: string }>;
   outdoor?: {
     weather?: string;
     temperature?: string;
@@ -46,6 +50,7 @@ export interface ComfortZoneCardConfig {
     show_dew_point?: boolean;
     show_feels_like?: boolean;
     show_status?: boolean;
+    show_trend?: boolean;
   };
   history?: {
     show_history?: boolean;

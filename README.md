@@ -27,6 +27,9 @@ A Home Assistant Lovelace card that shows how comfortable a room is, based on te
 - 🌡️ **Readings**: temperature, humidity, dew point; outdoor temperature, humidity, feels-like, UV index. Click a value to open its history.
 - 💡 **Short recommendations**: air the room, turn on the humidifier / dehumidifier, cool the room, turn the heating up or down, mould risk, stay in the shade, use sunscreen, wear a hat, take an umbrella… Outdoor tips are labelled "Outdoor:".
 - 🏠 **Several rooms on one card**: one target with all rooms, a compact row per room, recommendations only where something is off.
+- ↕️ **Trend arrows**: ↑ / ↓ next to a value that changed noticeably over the last hour (0.5 °C or 3 % RH), from the Home Assistant recorder.
+- 🚫 **Unavailable sensors**: a room whose sensor is unavailable stays in the list, greyed out and marked "Unavailable".
+- 🔗 **Click a room name** to open its area (taken from the sensor, or set with `area`) or any dashboard (`navigation_path`).
 - 🏞️ **Outdoor only**: works without indoor sensors.
 - 📐 **Scales with the card**: every size is relative to the card width (container queries), so the card looks right in a narrow column, the sections view and a wide panel alike.
 - 🧭 **Layouts**: target above the readings, target left or right; target and readings can be switched off.
@@ -93,6 +96,8 @@ rooms:
   - name: Bedroom        # optional, defaults to the sensor name
     temperature: sensor.bedroom_temperature
     humidity: sensor.bedroom_humidity
+    area: bedroom                      # optional: area opened on click (default: the sensor's area)
+    navigation_path: /dashboard-home/bedroom   # optional: open this view instead of the area
 outdoor:
   weather: weather.home
 ```
@@ -122,6 +127,7 @@ display:
   show_dew_point: true
   show_feels_like: true
   show_status: true
+  show_trend: true
 history:
   show_history: true
   history_expanded: false

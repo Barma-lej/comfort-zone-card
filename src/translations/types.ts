@@ -31,7 +31,7 @@ export type EditorKey =
   | "name" | "indoor" | "outdoor" | "rooms" | "temperature" | "humidity" | "weather" | "uv_index"
   | "wind_speed" | "region" | "season" | "layout" | "display" | "show_target" | "show_readings"
   | "show_outdoor_readings" | "show_recommendations" | "show_dew_point" | "show_feels_like"
-  | "show_status" | "history" | "show_history" | "history_expanded" | "hours_to_show" | "entities";
+  | "show_status" | "show_trend" | "area" | "navigation_path" | "history" | "show_history" | "history_expanded" | "hours_to_show" | "entities";
 
 export type OptionKey =
   | "auto" | "de" | "eu" | "ru" | "us" | "uk" | "winter" | "summer" | "stacked" | "target-left" | "target-right";

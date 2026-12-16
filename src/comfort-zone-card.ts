@@ -27,7 +27,7 @@ import { cardStyles } from "./styles";
 import type { ComfortZoneCardConfig, HassEntity, HomeAssistant } from "./types";
 import "./editor";
 
-const VERSION = "0.2.2";
+const VERSION = "0.3.0";
 
 console.info(`%c COMFORT-ZONE-CARD %c ${VERSION} `, "color:#fff;background:#4caf50;font-weight:700", "color:#4caf50;background:#fff");
 
@@ -46,6 +46,8 @@ interface Reading {
 }
 
 interface RoomState {
+  /** Position in the config, used for the number and colour. */
+  index: number;
   name: string;
   t: Reading;
   h: Reading;
@@ -58,8 +60,19 @@ interface RoomState {
 /** Room markers: distinct from the status colours and the outdoor blue. */
 const ROOM_COLORS = ["#ffffff", "#ce93d8", "#ffd54f", "#f48fb1", "#80cbc4", "#bcaaa4", "#9fa8da", "#e6ee9c"];
 
+interface MissingRoom {
+  index: number;
+  name: string;
+  entity?: string;
+}
+
+/** Change over the last hour that counts as a trend. */
+const TREND_THRESHOLD = { temperature: 0.5, humidity: 3 };
+const TREND_REFRESH_MS = 10 * 60 * 1000;
+
 interface Snapshot {
   rooms: RoomState[];
+  missingRooms: MissingRoom[];
   unit: "°C" | "°F";
   region: RegionId;
   season: Season;
@@ -125,6 +138,7 @@ export class ComfortZoneCard extends LitElement {
     this._config = { layout: "stacked", region: "auto", season: "auto", ...config };
     this._historyOpen = !!config.history?.history_expanded;
     this._historyCard = undefined;
+    this._trendFetchedAt = 0;
   }
 
   public getCardSize(): number {
@@ -189,7 +203,7 @@ export class ComfortZoneCard extends LitElement {
     const std = STANDARDS[region];
     const zones = { t: std.temperature[season], h: std.humidity[season] };
 
-    const snap: Snapshot = { unit, region, season, zones, recs: [], rooms: [] };
+    const snap: Snapshot = { unit, region, season, zones, recs: [], rooms: [], missingRooms: [] };
 
     const iT = num(ti?.state);
     const iH = num(hi?.state);
@@ -228,11 +242,16 @@ export class ComfortZoneCard extends LitElement {
         const he = this._entity(room.humidity);
         const rt = num(te?.state);
         const rh = num(he?.state);
-        if (rt === undefined || rh === undefined) continue;
+        const name = room.name || te?.attributes.friendly_name || he?.attributes.friendly_name || `#${idx + 1}`;
+        if (rt === undefined || rh === undefined) {
+          snap.missingRooms.push({ index: idx, name, entity: rt === undefined ? room.temperature : room.humidity });
+          continue;
+        }
         const tc = toC(rt, te!.attributes.unit_of_measurement);
         const levels: [Level, Level] = [classify(tc, zones.t), classify(rh, zones.h)];
         snap.rooms.push({
-          name: room.name || te!.attributes.friendly_name || `#${idx + 1}`,
+          index: idx,
+          name,
           t: { value: tc, entity: te!.entity_id },
           h: { value: rh, entity: he!.entity_id },
           status: status(...levels),
@@ -330,7 +349,8 @@ export class ComfortZoneCard extends LitElement {
                   <circle class="core" r="2.5" />
                 </g>`
           : nothing}
-        ${snap.rooms.map((r, i) => {
+        ${snap.rooms.map((r) => {
+          const i = r.index;
           const p = pt(targetPoint(r.t.value, r.h.value, snap.zones.t, snap.zones.h));
           return svg`<g class="dot room-dot" style="transform: translate(${p.cx}px, ${p.cy}px)">
                   <title>${r.name}</title>
@@ -374,10 +394,10 @@ export class ComfortZoneCard extends LitElement {
       return html`
         <div class="main">
           ${o.t ? html`<div class="reading" title=${t(lang, "temperature")} @click=${() => this._moreInfo(o.t!.entity)}>
-                <div class="value">${this._fmtT(o.t.value, u)}<span class="unit">${u}</span></div>
+                <div class="value">${this._fmtT(o.t.value, u)}<span class="unit">${u}</span>${this._trend(o.t.entity, o.t.value, "temperature")}</div>
               </div>` : nothing}
           ${o.h ? html`<div class="reading" title=${t(lang, "humidity")} @click=${() => this._moreInfo(o.h!.entity)}>
-                <div class="value">${Math.round(o.h.value)}<span class="unit">%</span></div>
+                <div class="value">${Math.round(o.h.value)}<span class="unit">%</span>${this._trend(o.h.entity, o.h.value, "humidity")}</div>
               </div>` : nothing}
         </div>
         ${extras([
@@ -391,10 +411,10 @@ export class ComfortZoneCard extends LitElement {
       ${i
         ? html`<div class="main">
               <div class="reading" title=${t(lang, "temperature")} @click=${() => this._moreInfo(i.t.entity)}>
-                <div class="value">${this._fmtT(i.t.value, u)}<span class="unit">${u}</span></div>
+                <div class="value">${this._fmtT(i.t.value, u)}<span class="unit">${u}</span>${this._trend(i.t.entity, i.t.value, "temperature")}</div>
               </div>
               <div class="reading" title=${t(lang, "humidity")} @click=${() => this._moreInfo(i.h.entity)}>
-                <div class="value">${Math.round(i.h.value)}<span class="unit">%</span></div>
+                <div class="value">${Math.round(i.h.value)}<span class="unit">%</span>${this._trend(i.h.entity, i.h.value, "humidity")}</div>
               </div>
             </div>
             ${extras([["dew_point", this._display("show_dew_point") ? `${this._fmtT(i.dew, u)} ${u}` : undefined]])}`
@@ -420,15 +440,26 @@ export class ComfortZoneCard extends LitElement {
     const u = snap.unit;
     return html`
       <div class="rooms">
-        ${snap.rooms.map(
-          (r, i) => html`<div class="room">
-            <span class="badge" style="background: ${ROOM_COLORS[i % ROOM_COLORS.length]}">${i + 1}</span>
-            <span class="room-name">${r.name}</span>
-            <span class="v" @click=${() => this._moreInfo(r.t.entity)}>${this._fmtT(r.t.value, u)}<span class="u">${u}</span></span>
-            <span class="v" @click=${() => this._moreInfo(r.h.entity)}>${Math.round(r.h.value)}<span class="u">%</span></span>
-            ${this._display("show_status") ? html`<span class="chip ${r.status}">${describe(lang, r.levels)}</span>` : nothing}
-          </div>`,
-        )}
+        ${[...snap.rooms, ...snap.missingRooms]
+          .sort((a, b) => a.index - b.index)
+          .map((r) => {
+            const i = r.index;
+            const badge = html`<span class="badge" style="background: ${ROOM_COLORS[i % ROOM_COLORS.length]}">${i + 1}</span>`;
+            const name = html`<span class="room-name link" title=${r.name} @click=${() => this._openRoom(i)}>${r.name}</span>`;
+            if (!("t" in r)) {
+              return html`<div class="room missing">
+                ${badge}${name}
+                <span class="v" @click=${() => this._moreInfo(r.entity)}>—</span><span class="v">—</span>
+                <span class="chip unavailable">${t(lang, "unavailable")}</span>
+              </div>`;
+            }
+            return html`<div class="room">
+              ${badge}${name}
+              <span class="v" @click=${() => this._moreInfo(r.t.entity)}>${this._fmtT(r.t.value, u)}<span class="u">${u}</span>${this._trend(r.t.entity, r.t.value, "temperature")}</span>
+              <span class="v" @click=${() => this._moreInfo(r.h.entity)}>${Math.round(r.h.value)}<span class="u">%</span>${this._trend(r.h.entity, r.h.value, "humidity")}</span>
+              ${this._display("show_status") ? html`<span class="chip ${r.status}">${describe(lang, r.levels)}</span>` : nothing}
+            </div>`;
+          })}
         ${this._renderOutdoorRoomRow(snap)}
       </div>
     `;
@@ -448,8 +479,8 @@ export class ComfortZoneCard extends LitElement {
     return html`<div class="room outdoor">
       <span class="badge outdoor-badge" title=${t(lang, "outdoor")}></span>
       <span class="room-name">${t(lang, "outdoor")}</span>
-      ${o.t ? html`<span class="v" @click=${() => this._moreInfo(o.t!.entity)}>${this._fmtT(o.t.value, u)}<span class="u">${u}</span></span>` : html`<span></span>`}
-      ${o.h ? html`<span class="v" @click=${() => this._moreInfo(o.h!.entity)}>${Math.round(o.h.value)}<span class="u">%</span></span>` : html`<span></span>`}
+      ${o.t ? html`<span class="v" @click=${() => this._moreInfo(o.t!.entity)}>${this._fmtT(o.t.value, u)}<span class="u">${u}</span>${this._trend(o.t.entity, o.t.value, "temperature")}</span>` : html`<span></span>`}
+      ${o.h ? html`<span class="v" @click=${() => this._moreInfo(o.h!.entity)}>${Math.round(o.h.value)}<span class="u">%</span>${this._trend(o.h.entity, o.h.value, "humidity")}</span>` : html`<span></span>`}
       ${this._display("show_status") && o.status ? html`<span class="chip ${o.status}">${describe(lang, o.levels!)}</span>` : nothing}
       ${extras.length
         ? html`<span class="room-extras">${extras.map(([k, v]) => html`<span><span class="k">${t(lang, k!)}</span> ${v}</span>`)}</span>`
@@ -541,10 +572,98 @@ export class ComfortZoneCard extends LitElement {
   }
 
   protected updated(changed: PropertyValues) {
+    if (changed.has("hass") && this._display("show_trend") && Date.now() - this._trendFetchedAt > TREND_REFRESH_MS) {
+      void this._loadTrends();
+    }
     if (this._historyOpen) {
       if (!this._historyCard) void this._ensureHistoryCard();
       else if (changed.has("hass")) this._historyCard.hass = this.hass;
     }
+  }
+
+  // ------------------------------------------------------------ trends
+
+  /** Value of each sensor one hour ago (°C for temperatures), from the recorder. */
+  private _trendBase: Record<string, number> = {};
+  private _trendFetchedAt = 0;
+  private _trendLoading = false;
+
+  private _trendEntities(): string[] {
+    const cfg = this._config!;
+    const ids = [
+      cfg.indoor?.temperature, cfg.indoor?.humidity,
+      ...(cfg.rooms ?? []).flatMap((r) => [r.temperature, r.humidity]),
+      cfg.outdoor?.temperature, cfg.outdoor?.humidity,
+    ];
+    // Only numeric sensors have a usable history (weather entities don't).
+    return [...new Set(ids.filter((e): e is string => !!e && e.startsWith("sensor.")))];
+  }
+
+  private async _loadTrends() {
+    if (!this.hass?.callWS || this._trendLoading) return;
+    const ids = this._trendEntities();
+    if (!ids.length) return;
+    this._trendLoading = true;
+    try {
+      const start = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      const res = await this.hass.callWS<Record<string, Array<{ s: string }>>>({
+        type: "history/history_during_period",
+        start_time: start,
+        entity_ids: ids,
+        minimal_response: true,
+        no_attributes: true,
+        significant_changes_only: false,
+      });
+      const base: Record<string, number> = {};
+      for (const id of ids) {
+        // The first entry is the state at the start of the period, i.e. one hour ago.
+        const v = num(res?.[id]?.find((e) => num(e.s) !== undefined)?.s);
+        if (v !== undefined) base[id] = toC(v, this.hass.states[id]?.attributes.unit_of_measurement);
+      }
+      this._trendBase = base;
+      this._trendFetchedAt = Date.now();
+      this.requestUpdate();
+    } catch {
+      this._trendFetchedAt = Date.now(); // no recorder or no permission: try again later
+    } finally {
+      this._trendLoading = false;
+    }
+  }
+
+  private _trend(entity: string | undefined, current: number, kind: "temperature" | "humidity") {
+    if (!entity || !this._display("show_trend")) return nothing;
+    const past = this._trendBase[entity];
+    if (past === undefined) return nothing;
+    const diff = current - past;
+    if (Math.abs(diff) < TREND_THRESHOLD[kind]) return nothing;
+    const u = kind === "humidity" ? "%" : /F/i.test(this.hass?.states[entity]?.attributes.unit_of_measurement ?? "") ? "°F" : "°C";
+    const shown = kind === "humidity" ? Math.round(diff) : (u === "°F" ? diff * 1.8 : diff).toFixed(1);
+    return html`<span class="trend ${diff > 0 ? "up" : "down"}" title=${`${diff > 0 ? "+" : ""}${shown} ${u} / 1 h`}>${diff > 0 ? "↑" : "↓"}</span>`;
+  }
+
+  // ------------------------------------------------------------ navigation
+
+  /** Room name click: navigation_path, else the room's area, else the sensor's more-info. */
+  private _openRoom(index: number) {
+    const room = this._config?.rooms?.[index];
+    if (!room) return;
+    const path = room.navigation_path ?? (this._roomArea(room) ? `/config/areas/area/${this._roomArea(room)}` : undefined);
+    if (!path) {
+      this._moreInfo(room.temperature);
+      return;
+    }
+    history.pushState(null, "", path);
+    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+  }
+
+  private _roomArea(room: { area?: string; temperature: string; humidity: string }): string | undefined {
+    if (room.area) return room.area;
+    for (const id of [room.temperature, room.humidity]) {
+      const e = this.hass?.entities?.[id];
+      const area = e?.area_id ?? (e?.device_id ? this.hass?.devices?.[e.device_id]?.area_id : undefined);
+      if (area) return area;
+    }
+    return undefined;
   }
 
   private _moreInfo(entityId?: string) {

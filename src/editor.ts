@@ -29,9 +29,11 @@ function schema(lang?: string) {
           multiple: true,
           label_field: "name",
           fields: {
-            name: { selector: { text: {} } },
-            temperature: { required: true, selector: sensor("temperature") },
-            humidity: { required: true, selector: sensor("humidity") },
+            name: { label: te(lang, "name"), selector: { text: {} } },
+            temperature: { label: te(lang, "temperature"), required: true, selector: sensor("temperature") },
+            humidity: { label: te(lang, "humidity"), required: true, selector: sensor("humidity") },
+            area: { label: te(lang, "area"), selector: { area: {} } },
+            navigation_path: { label: te(lang, "navigation_path"), selector: { navigation: {} } },
           },
         },
       },
@@ -73,6 +75,7 @@ function schema(lang?: string) {
             "show_dew_point",
             "show_feels_like",
             "show_status",
+            "show_trend",
           ].map((name) => ({ name, default: true, selector: { boolean: {} } })),
         },
       ],
@@ -105,6 +108,7 @@ const DISPLAY_DEFAULTS = {
   show_dew_point: true,
   show_feels_like: true,
   show_status: true,
+  show_trend: true,
 };
 
 @customElement("comfort-zone-card-editor")

@@ -55,13 +55,18 @@
       s("sensor.out_t", 3.2, { unit_of_measurement: "°C" }),
       s("sensor.out_h", 88, { unit_of_measurement: "%" }),
       s("weather.home", "rainy", { temperature: 3.2, humidity: 88, wind_speed: 22, wind_speed_unit: "km/h", uv_index: 1 }),
+      s("sensor.office_t", "unavailable", { unit_of_measurement: "°C" }),
+      s("sensor.office_h", "unavailable", { unit_of_measurement: "%" }),
       s("weather.summer", "sunny", { temperature: 31, humidity: 40, wind_speed: 8, wind_speed_unit: "km/h", uv_index: 8 }),
     ]),
   };
+  // Values one hour ago, for the trend arrows.
+  const hourAgo = { "sensor.living_t": 22.6, "sensor.living_h": 33, "sensor.bed_t": 19.3, "sensor.bed_h": 64, "sensor.kids_t": 21.5, "sensor.kids_h": 52 };
+  hass.callWS = async (msg) => Object.fromEntries(msg.entity_ids.filter((id) => id in hourAgo).map((id) => [id, [{ s: String(hourAgo[id]) }]]));
   const names = {
-    en: { living: "Living room", bed: "Bedroom", kids: "Nursery", home: "Home", out: "Outdoor" },
-    ru: { living: "Гостиная", bed: "Спальня", kids: "Детская", home: "Квартира", out: "Улица" },
-    de: { living: "Wohnzimmer", bed: "Schlafzimmer", kids: "Kinderzimmer", home: "Wohnung", out: "Draußen" },
+    en: { living: "Living room", bed: "Bedroom", kids: "Nursery", office: "Office", home: "Home", out: "Outdoor" },
+    ru: { living: "Гостиная", bed: "Спальня", kids: "Детская", office: "Кабинет", home: "Квартира", out: "Улица" },
+    de: { living: "Wohnzimmer", bed: "Schlafzimmer", kids: "Kinderzimmer", office: "Büro", home: "Wohnung", out: "Draußen" },
   }[lang] ?? { living: "Living room", bed: "Bedroom", kids: "Nursery", home: "Home", out: "Outdoor" };
   const indoor = { temperature: "sensor.living_t", humidity: "sensor.living_h" };
   const configs = {
@@ -70,7 +75,8 @@
     rooms: { w: 620, cfg: { name: names.home, layout: "target-left", outdoor: { weather: "weather.home" }, rooms: [
       { name: names.living, temperature: "sensor.living_t", humidity: "sensor.living_h" },
       { name: names.bed, temperature: "sensor.bed_t", humidity: "sensor.bed_h" },
-      { name: names.kids, temperature: "sensor.kids_t", humidity: "sensor.kids_h" } ] } },
+      { name: names.kids, temperature: "sensor.kids_t", humidity: "sensor.kids_h" },
+      { name: names.office, temperature: "sensor.office_t", humidity: "sensor.office_h" } ] } },
     outdoor: { w: 400, cfg: { name: names.out, outdoor: { weather: "weather.summer" } } },
     notarget: { w: 340, cfg: { name: names.living, indoor, outdoor: { weather: "weather.home" }, display: { show_target: false } } },
     history: { w: 400, cfg: { name: names.living, indoor, layout: "stacked", display: { show_recommendations: false }, history: { history_expanded: true } } },
