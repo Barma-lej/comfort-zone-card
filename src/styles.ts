@@ -148,6 +148,25 @@ export const cardStyles = css`
   .room .u { color: var(--secondary-text-color); font-size: 0.8em; margin-left: 1px; }
   .room-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .room .chip { grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
+  .room.outdoor::before {
+    content: "";
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--divider-color);
+    margin: 2px 0;
+  }
+  .outdoor-badge {
+    border: 2.5px solid var(--czc-out);
+    box-sizing: border-box;
+    background: radial-gradient(circle, var(--czc-out) 0 28%, transparent 30%);
+  }
+  .room-extras {
+    grid-column: 2 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin-top: -2px;
+    font-size: 0.85em;
+  }
   .badge {
     display: inline-flex;
     align-items: center;

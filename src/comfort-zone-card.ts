@@ -27,7 +27,7 @@ import { cardStyles } from "./styles";
 import type { ComfortZoneCardConfig, HassEntity, HomeAssistant } from "./types";
 import "./editor";
 
-const VERSION = "0.2.1";
+const VERSION = "0.2.2";
 
 console.info(`%c COMFORT-ZONE-CARD %c ${VERSION} `, "color:#fff;background:#4caf50;font-weight:700", "color:#4caf50;background:#fff");
 
@@ -415,27 +415,6 @@ export class ComfortZoneCard extends LitElement {
     `;
   }
 
-  private _renderOutdoorBlock(snap: Snapshot) {
-    const lang = this._lang;
-    const u = snap.unit;
-    const o = snap.outdoor;
-    if (!o || !this._display("show_outdoor_readings")) return nothing;
-    const extras = [
-      ["feels_like", this._display("show_feels_like") && o.feels !== undefined ? `${this._fmtT(o.feels, u)} ${u}` : undefined],
-      ["dew_point", this._display("show_dew_point") && o.t && o.h ? `${this._fmtT(dewPoint(o.t.value, o.h.value), u)} ${u}` : undefined],
-      ["uv_index", o.uv !== undefined ? String(Math.round(o.uv)) : undefined],
-    ].filter(([, v]) => v !== undefined);
-    return html`<div class="outdoor-row">
-        <span class="k">${t(lang, "outdoor")}</span>
-        ${o.t ? html`<span class="v" @click=${() => this._moreInfo(o.t!.entity)}>${this._fmtT(o.t.value, u)} ${u}</span>` : nothing}
-        ${o.h ? html`<span class="v" @click=${() => this._moreInfo(o.h!.entity)}>${Math.round(o.h.value)} %</span>` : nothing}
-        ${o.status ? html`<span class="chip ${o.status}">${describe(lang, o.levels!)}</span>` : nothing}
-      </div>
-      ${extras.length
-        ? html`<div class="extras">${extras.map(([k, v]) => html`<span><span class="k">${t(lang, k!)}</span> ${v}</span>`)}</div>`
-        : nothing}`;
-  }
-
   private _renderRooms(snap: Snapshot): TemplateResult {
     const lang = this._lang;
     const u = snap.unit;
@@ -450,9 +429,32 @@ export class ComfortZoneCard extends LitElement {
             ${this._display("show_status") ? html`<span class="chip ${r.status}">${describe(lang, r.levels)}</span>` : nothing}
           </div>`,
         )}
+        ${this._renderOutdoorRoomRow(snap)}
       </div>
-      ${this._renderOutdoorBlock(snap)}
     `;
+  }
+
+  /** Outdoor as one more row of the rooms list, same format as a room. */
+  private _renderOutdoorRoomRow(snap: Snapshot) {
+    const o = snap.outdoor;
+    if (!o || !this._display("show_outdoor_readings")) return nothing;
+    const lang = this._lang;
+    const u = snap.unit;
+    const extras = [
+      ["feels_like", this._display("show_feels_like") && o.feels !== undefined ? `${this._fmtT(o.feels, u)} ${u}` : undefined],
+      ["dew_point", this._display("show_dew_point") && o.t && o.h ? `${this._fmtT(dewPoint(o.t.value, o.h.value), u)} ${u}` : undefined],
+      ["uv_index", o.uv !== undefined ? String(Math.round(o.uv)) : undefined],
+    ].filter(([, v]) => v !== undefined);
+    return html`<div class="room outdoor">
+      <span class="badge outdoor-badge" title=${t(lang, "outdoor")}></span>
+      <span class="room-name">${t(lang, "outdoor")}</span>
+      ${o.t ? html`<span class="v" @click=${() => this._moreInfo(o.t!.entity)}>${this._fmtT(o.t.value, u)}<span class="u">${u}</span></span>` : html`<span></span>`}
+      ${o.h ? html`<span class="v" @click=${() => this._moreInfo(o.h!.entity)}>${Math.round(o.h.value)}<span class="u">%</span></span>` : html`<span></span>`}
+      ${this._display("show_status") && o.status ? html`<span class="chip ${o.status}">${describe(lang, o.levels!)}</span>` : nothing}
+      ${extras.length
+        ? html`<span class="room-extras">${extras.map(([k, v]) => html`<span><span class="k">${t(lang, k!)}</span> ${v}</span>`)}</span>`
+        : nothing}
+    </div>`;
   }
 
   private _renderRecs(snap: Snapshot) {
