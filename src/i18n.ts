@@ -1,4 +1,4 @@
-import type { RecKey } from "./comfort";
+import type { Level, RecKey } from "./comfort";
 
 type Dict = Record<string, string>;
 
@@ -233,4 +233,17 @@ export function te(language: string | undefined, key: string): string {
 
 export function to(language: string | undefined, key: string): string {
   return options[lang(language)][key] ?? options.en[key] ?? key;
+}
+
+const WORDS: Record<string, { t: Record<string, string>; h: Record<string, string>; and: string }> = {
+  en: { t: {"-2":"Cold","-1":"Cool","0":"Comfortable","1":"Warm","2":"Hot"}, h: {"-2":"very dry","-1":"dry","1":"humid","2":"very humid"}, and: "and" },
+  de: { t: {"-2":"Kalt","-1":"Kühl","0":"Behaglich","1":"Warm","2":"Heiß"}, h: {"-2":"sehr trocken","-1":"trocken","1":"feucht","2":"sehr feucht"}, and: "und" },
+  ru: { t: {"-2":"Холодно","-1":"Прохладно","0":"Комфортно","1":"Тепло","2":"Жарко"}, h: {"-2":"очень сухо","-1":"сухо","1":"влажно","2":"очень влажно"}, and: "и" },
+};
+
+/** "Cool and dry", "Comfortable and humid", "Comfortable". */
+export function describe(language: string | undefined, [tl, hl]: [Level, Level]): string {
+  const w = WORDS[lang(language)];
+  const temp = w.t[String(tl)];
+  return hl === 0 ? temp : `${temp} ${w.and} ${w.h[String(hl)]}`;
 }

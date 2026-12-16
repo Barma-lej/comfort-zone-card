@@ -33,8 +33,10 @@ export const cardStyles = css`
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    font-size: clamp(0.75rem, 3.4cqi, 1rem);
-    white-space: nowrap;
+    font-size: clamp(0.7rem, 3.2cqi, 1rem);
+    text-align: right;
+    flex-shrink: 0;
+    max-width: 60%;
   }
   .status.comfortable { color: var(--czc-ok); }
   .status.acceptable { color: var(--czc-warn); }

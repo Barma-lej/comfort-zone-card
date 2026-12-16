@@ -13,6 +13,7 @@ import {
   outdoorRecommendations,
   regionFromCountry,
   status,
+  type Level,
   targetPoint,
   type ComfortStatus,
   type OutdoorClimate,
@@ -21,7 +22,7 @@ import {
   type Season,
   type ZoneSpec,
 } from "./comfort";
-import { t } from "./i18n";
+import { describe, t } from "./i18n";
 import { cardStyles } from "./styles";
 import type { ComfortZoneCardConfig, HassEntity, HomeAssistant } from "./types";
 import "./editor";
@@ -48,7 +49,7 @@ interface Snapshot {
   unit: "°C" | "°F";
   region: RegionId;
   season: Season;
-  indoor?: { t: Reading; h: Reading; status: ComfortStatus; dew: number };
+  indoor?: { t: Reading; h: Reading; status: ComfortStatus; levels: [Level, Level]; dew: number };
   outdoor?: {
     t?: Reading;
     h?: Reading;
@@ -57,6 +58,7 @@ interface Snapshot {
     wind?: number;
     condition?: string;
     status?: ComfortStatus;
+    levels?: [Level, Level];
   };
   recs: RecKey[];
   zones: { t: ZoneSpec; h: ZoneSpec };
@@ -182,6 +184,7 @@ export class ComfortZoneCard extends LitElement {
         t: { value: tc, entity: ti!.entity_id },
         h: { value: iH, entity: hi!.entity_id },
         status: status(classify(tc, zones.t), classify(iH, zones.h)),
+        levels: [classify(tc, zones.t), classify(iH, zones.h)],
         dew: dewPoint(tc, iH),
       };
     }
@@ -197,6 +200,9 @@ export class ComfortZoneCard extends LitElement {
         condition: w?.state,
         status: feels !== undefined && oH !== undefined
           ? status(classify(feels, OUTDOOR.temperature), classify(oH, OUTDOOR.humidity))
+          : undefined,
+        levels: feels !== undefined && oH !== undefined
+          ? [classify(feels, OUTDOOR.temperature), classify(oH, OUTDOOR.humidity)]
           : undefined,
       };
     }
@@ -223,7 +229,7 @@ export class ComfortZoneCard extends LitElement {
         <div class="header">
           <div class="name">${this._config.name ?? t(lang, "title")}</div>
           ${this._display("show_status") && snap.indoor
-            ? html`<div class="status ${snap.indoor.status}">${t(lang, snap.indoor.status)}</div>`
+            ? html`<div class="status ${snap.indoor.status}">${describe(lang, snap.indoor.levels)}</div>`
             : nothing}
         </div>
         ${!snap.indoor ? html`<div class="warning">${t(lang, "unavailable")}</div>` : nothing}
@@ -315,7 +321,7 @@ export class ComfortZoneCard extends LitElement {
             <span class="k">${t(lang, "outdoor")}</span>
             ${o.t ? html`<span class="v" @click=${() => this._moreInfo(o.t!.entity)}>${this._fmtT(o.t.value, u)} ${u}</span>` : nothing}
             ${o.h ? html`<span class="v" @click=${() => this._moreInfo(o.h!.entity)}>${Math.round(o.h.value)} %</span>` : nothing}
-            ${o.status ? html`<span class="chip ${o.status}">${t(lang, o.status)}</span>` : nothing}
+            ${o.status ? html`<span class="chip ${o.status}">${describe(lang, o.levels!)}</span>` : nothing}
           </div>
           ${extras([
             ["feels_like", this._display("show_feels_like") && o.feels !== undefined ? `${this._fmtT(o.feels, u)} ${u}` : undefined],

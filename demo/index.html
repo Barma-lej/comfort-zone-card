@@ -20,6 +20,7 @@
 <div class="w1" id="c1"></div>
 <div class="w2" id="c2"></div>
 <div class="w3" id="c3"></div>
+<div class="w1" id="c4"></div>
 <script type="module">
   await customElements.whenDefined("comfort-zone-card");
   const s = (id, state, attributes = {}) => [id, { entity_id: id, state: String(state), attributes, last_changed: "", last_updated: "" }];
@@ -37,6 +38,7 @@
   mk("c1", { name: "Спальня" });
   mk("c2", { name: "Гостиная", layout: "target-left" });
   mk("c3", { name: "Гостиная", layout: "target-right" });
+  mk("c4", { name: "Кухня (без мишени)", display: { show_target: false } });
 </script>
 </body>
 </html>

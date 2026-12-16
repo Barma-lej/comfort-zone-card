@@ -107,3 +107,13 @@ describe("target ring consistency", () => {
     expect(r).not.toContain("cool_ventilate");
   });
 });
+
+import { describe as say } from "../src/i18n";
+describe("status text", () => {
+  it("combines temperature and humidity", () => {
+    expect(say("ru", [0, 0])).toBe("Комфортно");
+    expect(say("ru", [-2, 1])).toBe("Холодно и влажно");
+    expect(say("ru", [0, -1])).toBe("Комфортно и сухо");
+    expect(say("de", [1, -2])).toBe("Warm und sehr trocken");
+  });
+});
