@@ -62,7 +62,7 @@
     en: { living: "Living room", bed: "Bedroom", kids: "Nursery", home: "Home", out: "Outdoor" },
     ru: { living: "Гостиная", bed: "Спальня", kids: "Детская", home: "Квартира", out: "Улица" },
     de: { living: "Wohnzimmer", bed: "Schlafzimmer", kids: "Kinderzimmer", home: "Wohnung", out: "Draußen" },
-  }[lang];
+  }[lang] ?? { living: "Living room", bed: "Bedroom", kids: "Nursery", home: "Home", out: "Outdoor" };
   const indoor = { temperature: "sensor.living_t", humidity: "sensor.living_h" };
   const configs = {
     single: { w: 400, cfg: { name: names.living, indoor, outdoor: { weather: "weather.home" } } },

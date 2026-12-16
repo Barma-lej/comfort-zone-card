@@ -150,6 +150,10 @@ npm run watch
 
 Поднимите `version` в `package.json` и `VERSION` в `src/comfort-zone-card.ts`, затем опубликуйте релиз на GitHub с тегом вида `v0.2.0`. Workflow сам соберёт карточку и приложит `comfort-zone-card.js` к релизу.
 
+## Переводы
+
+Карточка показывается на языке профиля Home Assistant: English, Deutsch, Русский. Хотите добавить или улучшить перевод? Инструкция в [TRANSLATING.md](TRANSLATING.md): перевод — это один файл, программировать не нужно.
+
 ## Благодарности
 
 Дизайн навеян карточкой [Air Comfort Card](https://github.com/mrded/ha-air-comfort-card) от [@mrded](https://github.com/mrded). Comfort Zone Card — отдельная реализация со своим кодом.

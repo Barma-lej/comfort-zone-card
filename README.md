@@ -150,6 +150,10 @@ npm run watch
 
 Bump `version` in `package.json` and `VERSION` in `src/comfort-zone-card.ts`, then publish a GitHub release with a tag like `v0.2.0`. The release workflow builds the card and attaches `comfort-zone-card.js` to it.
 
+## Translations
+
+The card follows your Home Assistant language: English, Deutsch, Русский. Want to add or improve a language? See [TRANSLATING.md](TRANSLATING.md): a translation is a single file, no programming needed.
+
 ## Credits
 
 The visual design is inspired by [Air Comfort Card](https://github.com/mrded/ha-air-comfort-card) by [@mrded](https://github.com/mrded). Comfort Zone Card is a separate implementation with its own code.
