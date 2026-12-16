@@ -142,7 +142,7 @@ const editor: Record<string, Dict> = {
     show_history: "Show history",
     history_expanded: "Expanded by default",
     hours_to_show: "Hours to show",
-    entities: "Sensors in history (default: indoor sensors)",
+    entities: "Sensors in history (default: all configured sensors)",
   },
   de: {
     name: "Titel (z. B. Raumname)",
@@ -168,7 +168,7 @@ const editor: Record<string, Dict> = {
     show_history: "Verlauf anzeigen",
     history_expanded: "Standardmäßig ausgeklappt",
     hours_to_show: "Stunden",
-    entities: "Sensoren im Verlauf (Standard: Innensensoren)",
+    entities: "Sensoren im Verlauf (Standard: alle konfigurierten Sensoren)",
   },
   ru: {
     name: "Заголовок (например, комната)",
@@ -194,7 +194,7 @@ const editor: Record<string, Dict> = {
     show_history: "Показывать историю",
     history_expanded: "Развёрнута по умолчанию",
     hours_to_show: "Часов",
-    entities: "Сенсоры в истории (по умолчанию датчики помещения)",
+    entities: "Сенсоры в истории (по умолчанию все добавленные датчики)",
   },
 };
 

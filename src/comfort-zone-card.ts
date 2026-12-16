@@ -27,7 +27,7 @@ import { cardStyles } from "./styles";
 import type { ComfortZoneCardConfig, HassEntity, HomeAssistant } from "./types";
 import "./editor";
 
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 
 console.info(`%c COMFORT-ZONE-CARD %c ${VERSION} `, "color:#fff;background:#4caf50;font-weight:700", "color:#4caf50;background:#fff");
 
@@ -369,8 +369,17 @@ export class ComfortZoneCard extends LitElement {
   private _historyEntities(): string[] {
     const cfg = this._config!;
     if (cfg.history?.entities?.length) return cfg.history.entities;
-    const src = this._outdoorOnly ? [cfg.outdoor?.temperature, cfg.outdoor?.humidity] : [cfg.indoor?.temperature, cfg.indoor?.humidity];
-    return src.filter((e): e is string => !!e);
+    // Every configured sensor, indoor and outdoor. HA groups them by unit,
+    // so indoor and outdoor temperature end up on the same graph.
+    const src = [
+      cfg.indoor?.temperature,
+      cfg.outdoor?.temperature,
+      cfg.indoor?.humidity,
+      cfg.outdoor?.humidity,
+      cfg.outdoor?.uv_index,
+      cfg.outdoor?.wind_speed,
+    ];
+    return [...new Set(src.filter((e): e is string => !!e))];
   }
 
   private _renderHistory() {

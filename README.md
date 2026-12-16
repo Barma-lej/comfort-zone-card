@@ -94,7 +94,7 @@ history:
   show_history: true
   history_expanded: false
   hours_to_show: 24
-  entities:          # default: the indoor sensors
+  entities:          # default: all configured indoor and outdoor sensors
     - sensor.living_room_temperature
     - sensor.living_room_humidity
 ```
