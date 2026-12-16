@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Comfort Zone Card demo</title>
+<style>
+  body { background:#111; color:#e1e1e1; font-family: Roboto, system-ui, sans-serif; margin:20px;
+    --primary-text-color:#e1e1e1; --secondary-text-color:#9b9b9b; --divider-color:rgba(225,225,225,.15);
+    --primary-color:#03a9f4; display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+  ha-card { display:block; background:#1c1c1c; border-radius:12px; }
+  .w1 { width: 280px } .w2 { width: 420px } .w3 { width: 640px }
+</style>
+<script>
+  customElements.define("ha-card", class extends HTMLElement {});
+  customElements.define("ha-icon", class extends HTMLElement {});
+</script>
+<script type="module" src="../dist/comfort-zone-card.js"></script>
+</head>
+<body>
+<div class="w1" id="c1"></div>
+<div class="w2" id="c2"></div>
+<div class="w3" id="c3"></div>
+<script type="module">
+  await customElements.whenDefined("comfort-zone-card");
+  const s = (id, state, attributes = {}) => [id, { entity_id: id, state: String(state), attributes, last_changed: "", last_updated: "" }];
+  const lang = new URLSearchParams(location.search).get("lang") || "ru";
+  const hass = {
+    locale: { language: lang },
+    config: { country: "DE", latitude: 52.37, unit_system: { temperature: "°C" } },
+    states: Object.fromEntries([
+      s("sensor.t", 23.4, { unit_of_measurement: "°C", device_class: "temperature" }),
+      s("sensor.h", 31, { unit_of_measurement: "%", device_class: "humidity" }),
+      s("weather.home", "rainy", { temperature: 3.2, humidity: 88, wind_speed: 22, wind_speed_unit: "km/h", uv_index: 1 }),
+    ]),
+  };
+  const mk = (host, cfg) => { const c = document.createElement("comfort-zone-card"); c.setConfig({ type: "custom:comfort-zone-card", indoor: { temperature: "sensor.t", humidity: "sensor.h" }, outdoor: { weather: "weather.home" }, ...cfg }); c.hass = hass; document.getElementById(host).appendChild(c); };
+  mk("c1", { name: "Спальня" });
+  mk("c2", { name: "Гостиная", layout: "target-left" });
+  mk("c3", { name: "Гостиная", layout: "target-right" });
+</script>
+</body>
+</html>
