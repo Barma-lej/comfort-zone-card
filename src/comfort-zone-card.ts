@@ -27,7 +27,7 @@ import { cardStyles } from "./styles";
 import type { ComfortZoneCardConfig, HassEntity, HomeAssistant } from "./types";
 import "./editor";
 
-const VERSION = "0.2.0";
+const VERSION = "0.2.1";
 
 console.info(`%c COMFORT-ZONE-CARD %c ${VERSION} `, "color:#fff;background:#4caf50;font-weight:700", "color:#4caf50;background:#fff");
 
@@ -460,7 +460,10 @@ export class ComfortZoneCard extends LitElement {
     if (!snap.recs.length) return nothing;
     const lang = this._lang;
     return html`<ul class="recs">
-      ${snap.recs.map((r) => html`<li class=${r.startsWith("out_") ? "out" : r === "all_good" ? "ok" : r === "mold_risk" ? "warn" : ""}>${t(lang, r)}</li>`)}
+      ${snap.recs.map((r) => {
+        const out = r.startsWith("out_");
+        return html`<li class=${out ? "out" : r === "all_good" ? "ok" : r === "mold_risk" ? "warn" : ""}>${out && !this._outdoorOnly ? html`<b>${t(lang, "outdoor")}:</b> ` : nothing}${t(lang, r)}</li>`;
+      })}
     </ul>`;
   }
 
@@ -478,7 +481,7 @@ export class ComfortZoneCard extends LitElement {
       for (const rec of outdoorRecommendations({
         temperature: o.t?.value, humidity: o.h?.value, feelsLike: o.feels, uvIndex: o.uv, windSpeed: o.wind, condition: o.condition,
       })) {
-        items.push(html`<li class="out">${t(lang, rec)}</li>`);
+        items.push(html`<li class="out"><b>${t(lang, "outdoor")}:</b> ${t(lang, rec)}</li>`);
       }
     }
     return items.length ? html`<ul class="recs">${items}</ul>` : nothing;
