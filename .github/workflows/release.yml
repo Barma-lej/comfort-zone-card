@@ -1,7 +1,7 @@
 name: Release
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 permissions:
   contents: write
 jobs:
@@ -20,4 +20,3 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/comfort-zone-card.js
-          generate_release_notes: true

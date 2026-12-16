@@ -112,13 +112,7 @@ npm run watch
 
 ## Releasing
 
-Bump `version` in `package.json` and `VERSION` in `src/comfort-zone-card.ts`, then push a tag:
-
-```bash
-git tag v0.2.0 && git push origin v0.2.0
-```
-
-The release workflow builds the card and attaches `comfort-zone-card.js` to a new GitHub release.
+Bump `version` in `package.json` and `VERSION` in `src/comfort-zone-card.ts`, then publish a GitHub release with a tag like `v0.2.0`. The release workflow builds the card and attaches `comfort-zone-card.js` to it.
 
 ## License
 
