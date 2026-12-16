@@ -1,7 +1,11 @@
 # Comfort Zone Card
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![GitHub release](https://img.shields.io/github/v/release/Barma-lej/comfort-zone-card?style=flat-square)](https://github.com/Barma-lej/comfort-zone-card/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Barma-lej/comfort-zone-card/total?style=flat-square&label=downloads)](https://github.com/Barma-lej/comfort-zone-card/releases)
+[![Downloads@latest](https://img.shields.io/github/downloads/Barma-lej/comfort-zone-card/latest/total?style=flat-square&label=downloads%40latest)](https://github.com/Barma-lej/comfort-zone-card/releases/latest)
+[![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg?style=flat-square)](https://github.com/hacs/integration)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/barma)
 
 [English](README.md) · **Русский**
 
@@ -163,6 +167,10 @@ npm run watch
 ## Благодарности
 
 Дизайн навеян карточкой [Air Comfort Card](https://github.com/mrded/ha-air-comfort-card) от [@mrded](https://github.com/mrded). Comfort Zone Card — отдельная реализация со своим кодом.
+
+## Поддержка
+
+Если карточка вам нравится, можно [угостить автора кофе](https://buymeacoffee.com/barma) ☕ Спасибо!
 
 ## Лицензия
 
