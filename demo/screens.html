@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Comfort Zone Card screenshots</title>
+<!-- Renders one card for README screenshots: ?card=single|side|rooms|outdoor|history&lang=en|ru|de -->
+<style>
+  body { background:#111; color:#e1e1e1; font-family: Roboto, "Segoe UI", system-ui, sans-serif; margin:0; padding:24px;
+    --primary-text-color:#e1e1e1; --secondary-text-color:#9b9b9b; --divider-color:rgba(225,225,225,.12); --primary-color:#03a9f4; }
+  #host { width: var(--w, 420px); }
+</style>
+<script>
+  customElements.define("ha-card", class extends HTMLElement {
+    connectedCallback() { Object.assign(this.style, { background: "#1c1c1c", borderRadius: "12px", border: "1px solid #2a2a2a" }); }
+  });
+  customElements.define("ha-icon", class extends HTMLElement {
+    static get observedAttributes() { return ["icon"]; }
+    attributeChangedCallback() { this.textContent = this.getAttribute("icon")?.includes("up") ? "▴" : "▾"; this.style.fontSize = "1.3em"; }
+  });
+  // Fake history graph: two smooth lines, drawn with SVG.
+  window.loadCardHelpers = async () => ({
+    createCardElement: () => {
+      const d = document.createElement("div");
+      const line = (seed, base, amp, color) => {
+        let p = ""; for (let x = 0; x <= 100; x++) { const y = base + amp * Math.sin(x / 9 + seed) + amp * 0.4 * Math.sin(x / 3.1 + seed * 2); p += `${x ? "L" : "M"}${x * 3.8},${y}`; }
+        return `<path d="${p}" fill="none" stroke="${color}" stroke-width="2"/>`;
+      };
+      d.innerHTML = `<div style="padding:8px 16px 16px;font-size:13px;color:#9b9b9b">°C
+        <svg viewBox="0 0 380 70" style="width:100%;display:block">${line(1, 40, 10, "#ff7043")}${line(3, 30, 6, "#42a5f5")}</svg>%
+        <svg viewBox="0 0 380 70" style="width:100%;display:block">${line(2, 35, 12, "#ab47bc")}${line(4, 25, 8, "#26a69a")}</svg></div>`;
+      return d;
+    },
+  });
+</script>
+<script type="module" src="../dist/comfort-zone-card.js"></script>
+</head>
+<body>
+<div id="host"></div>
+<script type="module">
+  await customElements.whenDefined("comfort-zone-card");
+  const q = new URLSearchParams(location.search);
+  const lang = q.get("lang") || "en";
+  const card = q.get("card") || "single";
+  const s = (id, state, attributes = {}) => [id, { entity_id: id, state: String(state), attributes }];
+  const hass = {
+    locale: { language: lang },
+    config: { country: "DE", latitude: 52.37, unit_system: { temperature: "°C" } },
+    states: Object.fromEntries([
+      s("sensor.living_t", 23.4, { unit_of_measurement: "°C" }),
+      s("sensor.living_h", 33, { unit_of_measurement: "%" }),
+      s("sensor.bed_t", 19.2, { unit_of_measurement: "°C" }),
+      s("sensor.bed_h", 71, { unit_of_measurement: "%" }),
+      s("sensor.kids_t", 21.6, { unit_of_measurement: "°C" }),
+      s("sensor.kids_h", 48, { unit_of_measurement: "%" }),
+      s("sensor.out_t", 3.2, { unit_of_measurement: "°C" }),
+      s("sensor.out_h", 88, { unit_of_measurement: "%" }),
+      s("weather.home", "rainy", { temperature: 3.2, humidity: 88, wind_speed: 22, wind_speed_unit: "km/h", uv_index: 1 }),
+      s("weather.summer", "sunny", { temperature: 31, humidity: 40, wind_speed: 8, wind_speed_unit: "km/h", uv_index: 8 }),
+    ]),
+  };
+  const names = {
+    en: { living: "Living room", bed: "Bedroom", kids: "Nursery", home: "Home", out: "Outdoor" },
+    ru: { living: "Гостиная", bed: "Спальня", kids: "Детская", home: "Квартира", out: "Улица" },
+    de: { living: "Wohnzimmer", bed: "Schlafzimmer", kids: "Kinderzimmer", home: "Wohnung", out: "Draußen" },
+  }[lang];
+  const indoor = { temperature: "sensor.living_t", humidity: "sensor.living_h" };
+  const configs = {
+    single: { w: 400, cfg: { name: names.living, indoor, outdoor: { weather: "weather.home" } } },
+    side: { w: 620, cfg: { name: names.living, indoor, outdoor: { weather: "weather.home" }, layout: "target-left" } },
+    rooms: { w: 620, cfg: { name: names.home, layout: "target-left", outdoor: { weather: "weather.home" }, rooms: [
+      { name: names.living, temperature: "sensor.living_t", humidity: "sensor.living_h" },
+      { name: names.bed, temperature: "sensor.bed_t", humidity: "sensor.bed_h" },
+      { name: names.kids, temperature: "sensor.kids_t", humidity: "sensor.kids_h" } ] } },
+    outdoor: { w: 400, cfg: { name: names.out, outdoor: { weather: "weather.summer" } } },
+    notarget: { w: 340, cfg: { name: names.living, indoor, outdoor: { weather: "weather.home" }, display: { show_target: false } } },
+    history: { w: 400, cfg: { name: names.living, indoor, layout: "stacked", display: { show_recommendations: false }, history: { history_expanded: true } } },
+  };
+  const { w, cfg } = configs[card];
+  document.documentElement.style.setProperty("--w", w + "px");
+  const c = document.createElement("comfort-zone-card");
+  c.setConfig({ type: "custom:comfort-zone-card", ...cfg });
+  c.hass = hass;
+  document.getElementById("host").appendChild(c);
+</script>
+</body>
+</html>
