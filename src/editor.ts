@@ -23,6 +23,20 @@ function schema(lang?: string) {
       ],
     },
     {
+      name: "rooms",
+      selector: {
+        object: {
+          multiple: true,
+          label_field: "name",
+          fields: {
+            name: { selector: { text: {} } },
+            temperature: { required: true, selector: sensor("temperature") },
+            humidity: { required: true, selector: sensor("humidity") },
+          },
+        },
+      },
+    },
+    {
       name: "outdoor",
       type: "expandable",
       icon: "mdi:weather-partly-cloudy",

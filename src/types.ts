@@ -26,6 +26,8 @@ export interface ComfortZoneCardConfig {
     temperature?: string;
     humidity?: string;
   };
+  /** Multi-room mode: when set, replaces `indoor`. */
+  rooms?: Array<{ name?: string; temperature: string; humidity: string }>;
   outdoor?: {
     weather?: string;
     temperature?: string;

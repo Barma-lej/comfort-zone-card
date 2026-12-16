@@ -3,6 +3,9 @@ import { css } from "lit";
 export const cardStyles = css`
   :host {
     display: block;
+    /* In a sections view with a fixed row count the grid cell has a fixed height:
+       fill it and scroll inside instead of spilling over the card below. */
+    height: 100%;
     --czc-ok: var(--success-color, #4caf50);
     --czc-warn: var(--warning-color, #ff9800);
     --czc-bad: var(--error-color, #f44336);
@@ -14,7 +17,11 @@ export const cardStyles = css`
     container-type: inline-size;
     padding: clamp(12px, 4cqi, 20px);
     box-sizing: border-box;
-    overflow: hidden;
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb-color, rgba(127, 127, 127, 0.4)) transparent;
   }
   .header {
     display: flex;
@@ -125,6 +132,32 @@ export const cardStyles = css`
   .chip.acceptable { color: var(--czc-warn); }
   .chip.uncomfortable { color: var(--czc-bad); }
 
+  /* ---------- rooms ---------- */
+  .dot.room-dot circle { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5)); }
+  .dot.room-dot text, .badge { font-size: 9px; font-weight: 700; fill: #111; color: #111; }
+  .rooms {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 6px 10px;
+    width: 100%;
+    font-size: clamp(0.85rem, 3.6cqi, 1.05rem);
+  }
+  .room { display: contents; }
+  .room .v { cursor: pointer; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+  .room .u { color: var(--secondary-text-color); font-size: 0.8em; margin-left: 1px; }
+  .room-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .room .chip { grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5em;
+    height: 1.5em;
+    border-radius: 50%;
+    font-size: 0.7em;
+  }
+
   /* ---------- recommendations ---------- */
   .recs {
     list-style: none;
@@ -139,6 +172,9 @@ export const cardStyles = css`
     font-size: clamp(0.75rem, 3.2cqi, 0.9rem);
     padding: 4px 10px;
     border-radius: 14px;
+    max-width: 100%;
+    box-sizing: border-box;
+    text-align: center;
     background: color-mix(in srgb, var(--primary-color) 14%, transparent);
   }
   .recs li.ok { background: color-mix(in srgb, var(--czc-ok) 18%, transparent); }

@@ -65,6 +65,22 @@ outdoor:
   wind_speed: sensor.wind_speed   # optional, for a wind-chill "feels like"
 ```
 
+Several rooms on one card: one target with a numbered dot per room, a row per room with temperature, humidity and status, a shared outdoor block. Recommendations are shown only for rooms that need attention.
+
+```yaml
+type: custom:comfort-zone-card
+name: Flat
+rooms:
+  - name: Living room
+    temperature: sensor.living_room_temperature
+    humidity: sensor.living_room_humidity
+  - name: Bedroom        # optional, defaults to the sensor name
+    temperature: sensor.bedroom_temperature
+    humidity: sensor.bedroom_humidity
+outdoor:
+  weather: weather.home
+```
+
 Full:
 
 ```yaml
@@ -98,6 +114,10 @@ history:
     - sensor.living_room_temperature
     - sensor.living_room_humidity
 ```
+
+## Sections view
+
+The card reports an automatic height (`rows: auto`), so it grows when the history is expanded. If you set a fixed height in the layout tab (`grid_options.rows`), the card stays inside that height and scrolls instead.
 
 ## Development
 

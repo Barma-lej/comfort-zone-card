@@ -22,6 +22,8 @@
 <div class="w3" id="c3"></div>
 <div class="w1" id="c4"></div>
 <div class="w2" id="c5"></div>
+<div class="w3" id="c6"></div>
+<div class="w1" id="c7"></div>
 <script type="module">
   await customElements.whenDefined("comfort-zone-card");
   const s = (id, state, attributes = {}) => [id, { entity_id: id, state: String(state), attributes, last_changed: "", last_updated: "" }];
@@ -34,6 +36,10 @@
       s("sensor.h", 31, { unit_of_measurement: "%", device_class: "humidity" }),
       s("sensor.ot", -1.2, { unit_of_measurement: "°C", device_class: "temperature" }),
       s("sensor.oh", 92, { unit_of_measurement: "%", device_class: "humidity" }),
+      s("sensor.t2", 19.1, { unit_of_measurement: "°C", friendly_name: "Спальня" }),
+      s("sensor.h2", 72, { unit_of_measurement: "%" }),
+      s("sensor.t3", 21.5, { unit_of_measurement: "°C" }),
+      s("sensor.h3", 48, { unit_of_measurement: "%" }),
       s("weather.home", "rainy", { temperature: 3.2, humidity: 88, wind_speed: 22, wind_speed_unit: "km/h", uv_index: 1 }),
     ]),
   };
@@ -43,6 +49,13 @@
   mk("c3", { name: "Гостиная", layout: "target-right" });
   mk("c4", { name: "Кухня (без мишени)", display: { show_target: false } });
   { const c = document.createElement("comfort-zone-card"); c.setConfig({ type: "custom:comfort-zone-card", name: "Улица", outdoor: { temperature: "sensor.ot", humidity: "sensor.oh" } }); c.hass = hass; document.getElementById("c5").appendChild(c); }
+  const rooms = [
+    { name: "Гостиная", temperature: "sensor.t", humidity: "sensor.h" },
+    { temperature: "sensor.t2", humidity: "sensor.h2" },
+    { name: "Детская", temperature: "sensor.t3", humidity: "sensor.h3" },
+  ];
+  mk("c6", { name: "Квартира", rooms, layout: "target-left" });
+  mk("c7", { name: "Квартира", rooms });
 </script>
 </body>
 </html>

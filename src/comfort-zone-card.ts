@@ -27,7 +27,7 @@ import { cardStyles } from "./styles";
 import type { ComfortZoneCardConfig, HassEntity, HomeAssistant } from "./types";
 import "./editor";
 
-const VERSION = "0.1.1";
+const VERSION = "0.2.0";
 
 console.info(`%c COMFORT-ZONE-CARD %c ${VERSION} `, "color:#fff;background:#4caf50;font-weight:700", "color:#4caf50;background:#fff");
 
@@ -45,7 +45,21 @@ interface Reading {
   entity?: string;
 }
 
+interface RoomState {
+  name: string;
+  t: Reading;
+  h: Reading;
+  status: ComfortStatus;
+  levels: [Level, Level];
+  dew: number;
+  recs: RecKey[];
+}
+
+/** Room markers: distinct from the status colours and the outdoor blue. */
+const ROOM_COLORS = ["#ffffff", "#ce93d8", "#ffd54f", "#f48fb1", "#80cbc4", "#bcaaa4", "#9fa8da", "#e6ee9c"];
+
 interface Snapshot {
+  rooms: RoomState[];
   unit: "°C" | "°F";
   region: RegionId;
   season: Season;
@@ -147,7 +161,8 @@ export class ComfortZoneCard extends LitElement {
     const wsE = this._entity(cfg.outdoor?.wind_speed);
 
     const sysUnit = hass.config.unit_system?.temperature;
-    const unit: "°C" | "°F" = /F/i.test(ti?.attributes.unit_of_measurement ?? to?.attributes.unit_of_measurement ?? sysUnit ?? "°C") ? "°F" : "°C";
+    const firstRoomT = this._entity(cfg.rooms?.[0]?.temperature);
+    const unit: "°C" | "°F" = /F/i.test(ti?.attributes.unit_of_measurement ?? firstRoomT?.attributes.unit_of_measurement ?? to?.attributes.unit_of_measurement ?? sysUnit ?? "°C") ? "°F" : "°C";
 
     // Outdoor: dedicated sensors win over weather attributes.
     const oT = num(to?.state) !== undefined
@@ -174,7 +189,7 @@ export class ComfortZoneCard extends LitElement {
     const std = STANDARDS[region];
     const zones = { t: std.temperature[season], h: std.humidity[season] };
 
-    const snap: Snapshot = { unit, region, season, zones, recs: [] };
+    const snap: Snapshot = { unit, region, season, zones, recs: [], rooms: [] };
 
     const iT = num(ti?.state);
     const iH = num(hi?.state);
@@ -207,16 +222,42 @@ export class ComfortZoneCard extends LitElement {
       };
     }
 
-    if (snap.indoor) {
+    if (this._multiRoom) {
+      for (const [idx, room] of (cfg.rooms ?? []).entries()) {
+        const te = this._entity(room.temperature);
+        const he = this._entity(room.humidity);
+        const rt = num(te?.state);
+        const rh = num(he?.state);
+        if (rt === undefined || rh === undefined) continue;
+        const tc = toC(rt, te!.attributes.unit_of_measurement);
+        const levels: [Level, Level] = [classify(tc, zones.t), classify(rh, zones.h)];
+        snap.rooms.push({
+          name: room.name || te!.attributes.friendly_name || `#${idx + 1}`,
+          t: { value: tc, entity: te!.entity_id },
+          h: { value: rh, entity: he!.entity_id },
+          status: status(...levels),
+          levels,
+          dew: dewPoint(tc, rh),
+          recs: indoorRecommendations({ temperature: tc, humidity: rh }, zones, out).filter((r) => r !== "all_good"),
+        });
+      }
+    }
+
+    if (snap.indoor && !this._multiRoom) {
       snap.recs.push(...indoorRecommendations({ temperature: snap.indoor.t.value, humidity: snap.indoor.h.value }, zones, out));
     }
     if (snap.outdoor) snap.recs.push(...outdoorRecommendations(out));
     return snap;
   }
 
+  /** Several rooms on one card: one target, one row per room, shared outdoor block. */
+  private get _multiRoom(): boolean {
+    return !!this._config?.rooms?.length;
+  }
+
   /** No indoor sensors configured: the card shows the outdoor climate as its main subject. */
   private get _outdoorOnly(): boolean {
-    return !this._config?.indoor?.temperature && !this._config?.indoor?.humidity;
+    return !this._multiRoom && !this._config?.indoor?.temperature && !this._config?.indoor?.humidity;
   }
 
   // ------------------------------------------------------------ render
@@ -229,19 +270,29 @@ export class ComfortZoneCard extends LitElement {
     const showReadings = this._display("show_readings");
     const layout = showTarget && showReadings ? this._config.layout ?? "stacked" : "stacked";
     const main = this._outdoorOnly ? snap.outdoor : snap.indoor;
+    const multi = this._multiRoom;
+    const worst: ComfortStatus | undefined = snap.rooms.length
+      ? snap.rooms.some((r) => r.status === "uncomfortable")
+        ? "uncomfortable"
+        : snap.rooms.some((r) => r.status === "acceptable") ? "acceptable" : "comfortable"
+      : undefined;
 
     return html`
       <ha-card>
         <div class="header">
           <div class="name">${this._config.name ?? t(lang, "title")}</div>
-          ${this._display("show_status") && main?.levels
-            ? html`<div class="status ${main.status}">${describe(lang, main.levels)}</div>`
-            : nothing}
+          ${multi
+            ? this._display("show_status") && worst
+              ? html`<div class="status ${worst}">${t(lang, worst === "comfortable" ? "comfortable" : "not_everywhere")}</div>`
+              : nothing
+            : this._display("show_status") && main?.levels
+              ? html`<div class="status ${main.status}">${describe(lang, main.levels)}</div>`
+              : nothing}
         </div>
-        ${!main?.levels ? html`<div class="warning">${t(lang, "unavailable")}</div>` : nothing}
+        ${(multi ? !snap.rooms.length : !main?.levels) ? html`<div class="warning">${t(lang, "unavailable")}</div>` : nothing}
         <div class="body layout-${layout}">
           ${showTarget ? html`<div class="target">${this._renderTarget(snap)}</div>` : nothing}
-          ${showReadings ? html`<div class="readings">${this._renderReadings(snap)}</div>` : nothing}
+          ${showReadings ? html`<div class="readings">${multi ? this._renderRooms(snap) : this._renderReadings(snap)}</div>` : nothing}
         </div>
         ${this._display("show_recommendations") ? this._renderRecs(snap) : nothing}
         ${this._renderHistory()}
@@ -255,7 +306,7 @@ export class ComfortZoneCard extends LitElement {
     const M = 100;
     const P = 78;
     const pt = (p: { x: number; y: number }) => ({ cx: C + p.x * P, cy: M - p.y * P });
-    const indoor = snap.indoor ? pt(targetPoint(snap.indoor.t.value, snap.indoor.h.value, snap.zones.t, snap.zones.h)) : undefined;
+    const indoor = snap.indoor && !this._multiRoom ? pt(targetPoint(snap.indoor.t.value, snap.indoor.h.value, snap.zones.t, snap.zones.h)) : undefined;
     const o = snap.outdoor;
     const outdoor = o?.feels !== undefined && o.h
       ? pt(targetPoint(o.feels, o.h.value, OUTDOOR.temperature, OUTDOOR.humidity))
@@ -279,14 +330,22 @@ export class ComfortZoneCard extends LitElement {
                   <circle class="core" r="2.5" />
                 </g>`
           : nothing}
-        ${indoor
+        ${snap.rooms.map((r, i) => {
+          const p = pt(targetPoint(r.t.value, r.h.value, snap.zones.t, snap.zones.h));
+          return svg`<g class="dot room-dot" style="transform: translate(${p.cx}px, ${p.cy}px)">
+                  <title>${r.name}</title>
+                  <circle r="7.5" style="fill: ${ROOM_COLORS[i % ROOM_COLORS.length]}" />
+                  <text text-anchor="middle" y="3.3">${i + 1}</text>
+                </g>`;
+        })}
+        ${indoor && !this._multiRoom
           ? svg`<g class="dot indoor" style="transform: translate(${indoor.cx}px, ${indoor.cy}px)">
                   <title>${t(lang, "indoor")}</title>
                   <circle r="8" />
                 </g>`
           : nothing}
       </svg>
-      ${outdoor && indoor
+      ${outdoor && indoor && !this._multiRoom
         ? html`<div class="legend">
             <span><i class="lg indoor"></i>${t(lang, "indoor")}</span>
             <span><i class="lg outdoor"></i>${t(lang, "outdoor")}</span>
@@ -356,12 +415,73 @@ export class ComfortZoneCard extends LitElement {
     `;
   }
 
+  private _renderOutdoorBlock(snap: Snapshot) {
+    const lang = this._lang;
+    const u = snap.unit;
+    const o = snap.outdoor;
+    if (!o || !this._display("show_outdoor_readings")) return nothing;
+    const extras = [
+      ["feels_like", this._display("show_feels_like") && o.feels !== undefined ? `${this._fmtT(o.feels, u)} ${u}` : undefined],
+      ["dew_point", this._display("show_dew_point") && o.t && o.h ? `${this._fmtT(dewPoint(o.t.value, o.h.value), u)} ${u}` : undefined],
+      ["uv_index", o.uv !== undefined ? String(Math.round(o.uv)) : undefined],
+    ].filter(([, v]) => v !== undefined);
+    return html`<div class="outdoor-row">
+        <span class="k">${t(lang, "outdoor")}</span>
+        ${o.t ? html`<span class="v" @click=${() => this._moreInfo(o.t!.entity)}>${this._fmtT(o.t.value, u)} ${u}</span>` : nothing}
+        ${o.h ? html`<span class="v" @click=${() => this._moreInfo(o.h!.entity)}>${Math.round(o.h.value)} %</span>` : nothing}
+        ${o.status ? html`<span class="chip ${o.status}">${describe(lang, o.levels!)}</span>` : nothing}
+      </div>
+      ${extras.length
+        ? html`<div class="extras">${extras.map(([k, v]) => html`<span><span class="k">${t(lang, k!)}</span> ${v}</span>`)}</div>`
+        : nothing}`;
+  }
+
+  private _renderRooms(snap: Snapshot): TemplateResult {
+    const lang = this._lang;
+    const u = snap.unit;
+    return html`
+      <div class="rooms">
+        ${snap.rooms.map(
+          (r, i) => html`<div class="room">
+            <span class="badge" style="background: ${ROOM_COLORS[i % ROOM_COLORS.length]}">${i + 1}</span>
+            <span class="room-name">${r.name}</span>
+            <span class="v" @click=${() => this._moreInfo(r.t.entity)}>${this._fmtT(r.t.value, u)}<span class="u">${u}</span></span>
+            <span class="v" @click=${() => this._moreInfo(r.h.entity)}>${Math.round(r.h.value)}<span class="u">%</span></span>
+            ${this._display("show_status") ? html`<span class="chip ${r.status}">${describe(lang, r.levels)}</span>` : nothing}
+          </div>`,
+        )}
+      </div>
+      ${this._renderOutdoorBlock(snap)}
+    `;
+  }
+
   private _renderRecs(snap: Snapshot) {
+    if (this._multiRoom) return this._renderRoomRecs(snap);
     if (!snap.recs.length) return nothing;
     const lang = this._lang;
     return html`<ul class="recs">
       ${snap.recs.map((r) => html`<li class=${r.startsWith("out_") ? "out" : r === "all_good" ? "ok" : r === "mold_risk" ? "warn" : ""}>${t(lang, r)}</li>`)}
     </ul>`;
+  }
+
+  private _renderRoomRecs(snap: Snapshot) {
+    const lang = this._lang;
+    const items: TemplateResult[] = [];
+    for (const r of snap.rooms) {
+      for (const rec of r.recs) {
+        items.push(html`<li class=${rec === "mold_risk" ? "warn" : ""}><b>${r.name}:</b> ${t(lang, rec)}</li>`);
+      }
+    }
+    if (!items.length && snap.rooms.length) items.push(html`<li class="ok">${t(lang, "all_good")}</li>`);
+    if (snap.outdoor) {
+      const o = snap.outdoor;
+      for (const rec of outdoorRecommendations({
+        temperature: o.t?.value, humidity: o.h?.value, feelsLike: o.feels, uvIndex: o.uv, windSpeed: o.wind, condition: o.condition,
+      })) {
+        items.push(html`<li class="out">${t(lang, rec)}</li>`);
+      }
+    }
+    return items.length ? html`<ul class="recs">${items}</ul>` : nothing;
   }
 
   // ------------------------------------------------------------ history
@@ -372,8 +492,10 @@ export class ComfortZoneCard extends LitElement {
     // Every configured sensor, indoor and outdoor. HA groups them by unit,
     // so indoor and outdoor temperature end up on the same graph.
     const src = [
+      ...(this._multiRoom ? (cfg.rooms ?? []).map((r) => r.temperature) : []),
       cfg.indoor?.temperature,
       cfg.outdoor?.temperature,
+      ...(this._multiRoom ? (cfg.rooms ?? []).map((r) => r.humidity) : []),
       cfg.indoor?.humidity,
       cfg.outdoor?.humidity,
       cfg.outdoor?.uv_index,

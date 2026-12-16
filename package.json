@@ -1,6 +1,6 @@
 {
   "name": "comfort-zone-card",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Home Assistant Lovelace card: temperature & humidity comfort zone with a target dial, readings, recommendations and history",
   "type": "module",
   "main": "dist/comfort-zone-card.js",
